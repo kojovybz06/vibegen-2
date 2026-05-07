@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VibeGen — AI Video & Image Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080810;
+    --surface: #111120;
+    --surface2: #1a1a2e;
+    --border: #2a2a45;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --text: #f0f0ff;
+    --muted: #8888aa;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124,58,237,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(6,182,212,0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px; }
+  header { text-align: center; padding: 48px 0 36px; }
+  header .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #a78bfa, #06b6d4, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -1px;
+  }
+  header p { color: var(--muted); margin-top: 8px; font-size: 1rem; font-weight: 300; }
+  .tabs {
+    display: flex; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 6px; margin-bottom: 28px;
+  }
+  .tab-btn {
+    flex: 1; padding: 12px; border: none; border-radius: 12px;
+    background: transparent; color: var(--muted);
+    font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tab-btn.active { background: var(--accent); color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.4); }
+  .tab-btn:hover:not(.active) { color: var(--text); background: var(--surface2); }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; margin-bottom: 20px; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+  textarea, input[type=text], input[type=password], select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; padding: 14px 16px; outline: none; transition: border-color 0.2s; resize: none;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+  textarea { min-height: 100px; }
+  select option { background: var(--surface2); }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 16px; font-weight: 500; }
+  label:first-child { margin-top: 0; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px; border: none; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9333ea);
+    color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+    width: 100%; justify-content: center; margin-top: 20px; font-size: 1rem; padding: 16px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,58,237,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-download {
+    background: linear-gradient(135deg, var(--success), #059669);
+    color: white; box-shadow: 0 4px 16px rgba(16,185,129,0.3);
+    margin-top: 12px; width: 100%; justify-content: center;
+  }
+  .btn-download:hover { transform: translateY(-2px); }
+  .progress-wrap { margin-top: 20px; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-bar-bg { background: var(--surface2); border-radius: 999px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; transition: width 0.4s ease; width: 0%; }
+  .progress-label { font-size: 0.85rem; color: var(--muted); margin-top: 8px; text-align: center; }
+  .output-area { margin-top: 24px; display: none; }
+  .output-area.show { display: block; animation: fadeUp 0.4s ease; }
+  .output-area video, .output-area img { width: 100%; border-radius: 16px; border: 1px solid var(--border); background: #000; }
+  .error-box { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 12px; padding: 14px; color: #fca5a5; font-size: 0.88rem; margin-top: 16px; display: none; }
+  .error-box.show { display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 500px) { .grid2 { grid-template-columns: 1fr; } }
+  .step { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .step:last-child { border-bottom: none; }
+  .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-content { flex: 1; }
+  .step-content strong { display: block; font-weight: 700; margin-bottom: 4px; }
+  .step-content span { font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
+  .step-content code { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-family: monospace; font-size: 0.83rem; color: var(--accent2); }
+  .tag { display: inline-block; background: rgba(124,58,237,0.2); border: 1px solid rgba(124,58,237,0.4); color: #a78bfa; border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; margin-left: 8px; vertical-align: middle; }
+  .tag.free { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); color: #6ee7b7; }
+  input[type=range] { -webkit-appearance: none; background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; height: 6px; padding: 0; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row input { flex: 1; }
+  .range-val { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent2); min-width: 40px; text-align: right; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⚡ VibeGen</div>
+    <p>AI Video & Image Studio — No Limits, No Watermarks</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('video',this)">🎬 Video</button>
+    <button class="tab-btn" onclick="switchTab('image',this)">🖼️ Image</button>
+    <button class="tab-btn" onclick="switchTab('deploy',this)">🚀 Deploy Steps</button>
+  </div>
+
+  <!-- VIDEO -->
+  <div class="panel active" id="panel-video">
+    <div class="card">
+      <div class="card-title">🎬 Generate Video</div>
+      <label>Describe your video</label>
+      <textarea id="video-prompt" placeholder="A cinematic aerial shot of a neon city at night, rain falling, cyberpunk style..."></textarea>
+      <div class="grid2">
+        <div>
+          <label>Duration</label>
+          <select id="video-duration">
+            <option value="5">5 seconds</option>
+            <option value="6" selected>6 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+        </div>
+        <div>
+          <label>Aspect Ratio</label>
+          <select id="video-ratio">
+            <option value="portrait">9:16 — TikTok</option>
+            <option value="landscape" selected>16:9 — Widescreen</option>
+            <option value="square">1:1 — Square</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="gen-video-btn" onclick="generateVideo()">⚡ Generate Video</button>
+      <div class="progress-wrap" id="video-progress">
+        <div class="progress-bar-bg"><div class="progress-bar" id="video-bar"></div></div>
+        <div class="progress-label" id="video-status">Initializing...</div>
+      </div>
+      <div class="error-box" id="video-error"></div>
+    </div>
+    <div class="output-area" id="video-output">
+      <div class="card">
+        <div class="card-title">✅ Your Generated Video</div>
+        <video id="video-player" controls autoplay loop></video>
+        <button class="btn btn-download" onclick="downloadVideo()">⬇️ Download Video (MP4)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE -->
+  <div class="panel" id="panel-image">
+    <div class="card">
+      <div class="card-title">🖼️ Generate Image</div>
+      <label>Describe your image</label>
+      <textarea id="image-prompt" placeholder="A hyper-realistic portrait of a futuristic warrior, glowing tattoos, dramatic lighting..."></textarea>
+      <label>Number of Images</label>
+      <div class="range-row">
+        <input type="range" min="1" max="4" value="1" id="image-count" oninput="document.getElementById('img-count-val').textContent=this.value"/>
+        <span class="range-val" id="img-count-val">1</span>
+      </div>
+      <button class="btn btn-primary" id="gen-image-btn" onclick="generateImage()">🎨 Generate Image</button>
+      <div class="progress-wrap" id="image-progress">
+        <div class="progress-bar-bg"><div class="progress-bar" id="image-bar"></div></div>
+        <div class="progress-label" id="image-status">Generating...</div>
+      </div>
+      <div class="error-box" id="image-error"></div>
+    </div>
+    <div class="output-area" id="image-output">
+      <div class="card">
+        <div class="card-title">✅ Generated Images</div>
+        <div id="image-gallery" style="display:grid;gap:12px;"></div>
+        <button class="btn btn-download" onclick="downloadImages()">⬇️ Download Image(s)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPLOY STEPS -->
+  <div class="panel" id="panel-deploy">
+    <div class="card">
+      <div class="card-title">🚀 Step-by-Step Deploy Guide</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <strong>Download the project ZIP</strong>
+            <span>Click the button below to download all the files you need.</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <strong>Go to GitHub <span class="tag free">FREE</span></strong>
+            <span>Go to <code>github.com</code> → Click <code>New repository</code> → Name it <code>vibegen</code> → Click <code>Create repository</code>.</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <strong>Upload project files to GitHub</strong>
+            <span>In your new repo click <code>uploading an existing file</code> → drag all the files from the ZIP → click <code>Commit changes</code>. Make sure the folder structure is: <code>api/</code> folder + <code>public/</code> folder + <code>vercel.json</code> in root.</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <strong>Deploy on Vercel <span class="tag free">FREE</span></strong>
+            <span>Go to <code>vercel.com</code> → <code>New Project</code> → Import your GitHub repo → Click <code>Deploy</code>. Vercel gives you a live URL instantly.</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <strong>Add your Replicate API key to Vercel</strong>
+            <span>In Vercel → go to your project → <code>Settings</code> → <code>Environment Variables</code> → Add: Name = <code>REPLICATE_API_KEY</code>, Value = your key from replicate.com → Click Save → then <code>Redeploy</code>.</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <strong>Your app is live! 🎉</strong>
+            <span>Visit your Vercel URL. Videos and images will generate with no CORS errors because the API calls now go through your backend.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let lastVideoUrl = null;
+  let lastImageUrls = [];
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function setProgress(type, pct, label) {
+    document.getElementById(type+'-progress').classList.add('show');
+    document.getElementById(type+'-bar').style.width = pct+'%';
+    document.getElementById(type+'-status').textContent = label;
+  }
+  function hideProgress(type) { document.getElementById(type+'-progress').classList.remove('show'); }
+  function showError(type, msg) {
+    const el = document.getElementById(type+'-error');
+    el.textContent = '❌ ' + msg;
+    el.classList.add('show');
+  }
+  function hideError(type) { document.getElementById(type+'-error').classList.remove('show'); }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function poll(predId, type, startPct) {
+    let elapsed = 0;
+    while (elapsed < 300) {
+      await sleep(4000);
+      elapsed += 4;
+      const res = await fetch(`/api/poll-prediction?id=${predId}`);
+      const data = await res.json();
+      if (data.error && data.status !== 'processing' && data.status !== 'starting') throw new Error(data.error);
+      if (data.status === 'succeeded') return data.output;
+      if (data.status === 'failed') throw new Error(data.error || 'Generation failed');
+      const pct = Math.min(90, startPct + elapsed * 1.2);
+      setProgress(type, pct, `AI is working... ${elapsed}s elapsed`);
+    }
+    throw new Error('Timed out. Please try again.');
+  }
+
+  async function generateVideo() {
+    hideError('video');
+    const prompt = document.getElementById('video-prompt').value.trim();
+    if (!prompt) { showError('video', 'Please enter a prompt.'); return; }
+    const btn = document.getElementById('gen-video-btn');
+    btn.disabled = true;
+    document.getElementById('video-output').classList.remove('show');
+    setProgress('video', 5, 'Sending to AI...');
+    try {
+      const res = await fetch('/api/generate-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          duration: document.getElementById('video-duration').value,
+          aspect_ratio: document.getElementById('video-ratio').value
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setProgress('video', 15, 'Video queued! Generating now...');
+      const output = await poll(data.id, 'video', 15);
+      const url = Array.isArray(output) ? output[0] : output;
+      lastVideoUrl = url;
+      setProgress('video', 100, 'Done!');
+      await sleep(400);
+      hideProgress('video');
+      document.getElementById('video-player').src = url;
+      document.getElementById('video-output').classList.add('show');
+    } catch(err) {
+      hideProgress('video');
+      showError('video', err.message);
+    } finally { btn.disabled = false; }
+  }
+
+  async function generateImage() {
+    hideError('image');
+    const prompt = document.getElementById('image-prompt').value.trim();
+    if (!prompt) { showError('image', 'Please enter a prompt.'); return; }
+    const count = parseInt(document.getElementById('image-count').value);
+    const btn = document.getElementById('gen-image-btn');
+    btn.disabled = true;
+    document.getElementById('image-output').classList.remove('show');
+    setProgress('image', 5, 'Starting image generation...');
+    try {
+      const res = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, count })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setProgress('image', 20, 'Generating your images...');
+      const urls = [];
+      for (let i = 0; i < data.ids.length; i++) {
+        setProgress('image', 20 + (i/data.ids.length)*70, `Processing image ${i+1} of ${data.ids.length}...`);
+        const output = await poll(data.ids[i], 'image', 20);
+        urls.push(Array.isArray(output) ? output[0] : output);
+      }
+      lastImageUrls = urls;
+      setProgress('image', 100, 'Done!');
+      await sleep(400);
+      hideProgress('image');
+      const gallery = document.getElementById('image-gallery');
+      gallery.innerHTML = '';
+      gallery.style.gridTemplateColumns = count > 1 ? '1fr 1fr' : '1fr';
+      urls.forEach(url => {
+        const img = document.createElement('img');
+        img.src = url;
+        img.style.cssText = 'border-radius:12px;width:100%;';
+        gallery.appendChild(img);
+      });
+      document.getElementById('image-output').classList.add('show');
+    } catch(err) {
+      hideProgress('image');
+      showError('image', err.message);
+    } finally { btn.disabled = false; }
+  }
+
+  function downloadVideo() {
+    if (!lastVideoUrl) return;
+    const a = document.createElement('a');
+    a.href = lastVideoUrl; a.download = 'vibegen-video.mp4'; a.target = '_blank';
+    a.click();
+  }
+  function downloadImages() {
+    lastImageUrls.forEach((url, i) => {
+      const a = document.createElement('a');
+      a.href = url; a.download = `vibegen-image-${i+1}.png`; a.target = '_blank';
+      setTimeout(() => a.click(), i * 300);
+    });
+  }
+</script>
+</body>
+</html>
